@@ -1,6 +1,6 @@
 def file_lines():
     # docker-compose.yml - Docker部署
-    lines = """# docker-compose.yml
+    lines = r"""# docker-compose.yml
 version: '3.8'
 
 services:
@@ -32,4 +32,4 @@ services:
 volumes:
   redis_data:
 """
-    return lines, 'docker-compose.yml'
+    return lines, "docker-compose.yml"

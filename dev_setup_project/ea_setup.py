@@ -4,58 +4,60 @@ MT5 EA项目结构生成器
 用于创建模块化MT5 EA项目的完整文件夹和文件结构
 """
 
-import os
 import json
-from pathlib import Path
+import os
 from datetime import datetime
+
 
 def create_file(path, content=""):
     """创建文件并写入内容"""
-    with open(path, 'w', encoding='utf-8') as f:
+    with open(path, "w", encoding="utf-8") as f:
         f.write(content)
     print(f"  已创建: {path}")
+
 
 def create_directory(path):
     """创建目录"""
     os.makedirs(path, exist_ok=True)
     print(f"✓ 已创建目录: {path}")
 
+
 def generate_mt5_ea_project(project_name="MyTradingEA", base_path="."):
     """
     生成MT5 EA项目结构
-    
+
     Args:
         project_name: 项目名称
         base_path: 基础路径
     """
-    
+
     # 项目根目录
     project_root = os.path.join(base_path, project_name)
-    
+
     # 定义项目结构
     project_structure = {
         "Experts": {
             "files": {
                 f"{project_name}.mq5": generate_main_mq5_file(project_name),
-                f"{project_name}.mqh": generate_main_mqh_file(project_name)
+                f"{project_name}.mqh": generate_main_mqh_file(project_name),
             },
             "Modules": {
                 "Net": {
                     "files": {
                         "HttpClient.mqh": generate_http_client_mqh(),
-                        "WebSocketClient.mqh": generate_websocket_client_mqh()
+                        "WebSocketClient.mqh": generate_websocket_client_mqh(),
                     }
                 },
                 "Market": {
                     "files": {
                         "TickManager.mqh": generate_tick_manager_mqh(),
-                        "HistoryManager.mqh": generate_history_manager_mqh()
+                        "HistoryManager.mqh": generate_history_manager_mqh(),
                     }
                 },
                 "Trade": {
                     "files": {
                         "OrderManager.mqh": generate_order_manager_mqh(),
-                        "PositionManager.mqh": generate_position_manager_mqh()
+                        "PositionManager.mqh": generate_position_manager_mqh(),
                     }
                 },
                 "Utils": {
@@ -63,50 +65,42 @@ def generate_mt5_ea_project(project_name="MyTradingEA", base_path="."):
                         "Logger.mqh": generate_logger_mqh(),
                         "ErrorHandler.mqh": generate_error_handler_mqh(),
                         "ConfigManager.mqh": generate_config_manager_mqh(),
-                        "Helper.mqh": generate_helper_mqh()
+                        "Helper.mqh": generate_helper_mqh(),
                     }
-                }
-            }
+                },
+            },
         },
-        "Files": {
-            "files": {
-                "config.json": generate_config_json(),
-                "README.md": generate_readme_file(project_name)
-            }
-        },
+        "Files": {"files": {"config.json": generate_config_json(), "README.md": generate_readme_file(project_name)}},
         "Tests": {
-            "files": {
-                "test_http.mq5": generate_test_http_mq5(),
-                "test_tick_manager.mq5": generate_test_tick_mq5()
-            }
-        }
+            "files": {"test_http.mq5": generate_test_http_mq5(), "test_tick_manager.mq5": generate_test_tick_mq5()}
+        },
     }
-    
+
     print(f"🚀 开始创建MT5 EA项目: {project_name}")
     print("=" * 60)
-    
+
     # 创建所有目录和文件
     for main_dir, sub_structure in project_structure.items():
         current_dir = os.path.join(project_root, main_dir)
         create_directory(current_dir)
-        
+
         # 创建文件
         if "files" in sub_structure:
             for filename, content in sub_structure["files"].items():
                 create_file(os.path.join(current_dir, filename), content)
-        
+
         # 创建子目录
         if "Modules" in main_dir or "Tests" in main_dir:
             for sub_dir, sub_content in sub_structure.items():
                 if sub_dir != "files":  # 跳过files键
                     sub_dir_path = os.path.join(current_dir, sub_dir)
                     create_directory(sub_dir_path)
-                    
+
                     # 创建子目录中的文件
                     if "files" in sub_content:
                         for filename, content in sub_content["files"].items():
                             create_file(os.path.join(sub_dir_path, filename), content)
-    
+
     print("=" * 60)
     print(f"✅ 项目 '{project_name}' 创建完成!")
     print(f"📁 项目路径: {os.path.abspath(project_root)}")
@@ -114,10 +108,12 @@ def generate_mt5_ea_project(project_name="MyTradingEA", base_path="."):
     print("1. 将整个项目复制到 MT5 的 MQL5/Experts/ 目录下")
     print(f"2. 在 MetaEditor 中打开 {project_name}.mq5 进行编译")
     print("3. 修改 Files/config.json 配置你的服务器地址")
-    
+
     return project_root
 
+
 # ================ 文件内容生成函数 ================
+
 
 def generate_main_mq5_file(project_name):
     """生成主MQ5文件内容"""
@@ -150,17 +146,17 @@ int OnInit()
     // 初始化日志
     logger.Init("{project_name}_log.txt");
     logger.LogInfo("EA初始化开始...");
-    
+
     // 初始化网络客户端
     if(!httpClient.Init(SERVER_ADDRESS, API_KEY))
     {{
         logger.LogError("网络客户端初始化失败!");
         return INIT_FAILED;
     }}
-    
+
     // 初始化定时器（用于网络请求和批处理）
     EventSetTimer(TIMER_INTERVAL_SECONDS);
-    
+
     logger.LogInfo("EA初始化成功!");
     return INIT_SUCCEEDED;
 }}
@@ -196,14 +192,14 @@ void OnTimer()
 {{
     // 1. 批量发送缓存的Tick数据
     tickManager.SendBufferedTicks(httpClient);
-    
+
     // 2. 从后端获取交易信号
     string signal = httpClient.Get("/api/trading/signal");
     if(signal != "")
     {{
         ProcessTradingSignal(signal);
     }}
-    
+
     // 3. 检查未完成订单
     orderManager.CheckPendingOrders();
 }}
@@ -215,7 +211,7 @@ void ProcessTick(const MqlTick &tick)
 {{
     // 将Tick添加到缓存（用于批量发送）
     tickManager.AddTickToBuffer(tick);
-    
+
     // 实时策略逻辑（示例）
     if(ShouldPlaceOrder(tick))
     {{
@@ -231,9 +227,9 @@ void ProcessTradingSignal(const string signal)
 {{
     // 解析后端返回的信号
     // JSON解析示例：{{"action": "BUY", "symbol": "EURUSD", "volume": 0.1}}
-    
+
     logger.LogInfo("收到交易信号: " + signal);
-    
+
     // 这里添加信号解析和执行逻辑
     // orderManager.ExecuteSignal(signal);
 }}
@@ -246,13 +242,13 @@ bool ShouldPlaceOrder(const MqlTick &tick)
     // 这里是你的交易策略逻辑
     // 示例：简单的价格突破策略
     static double lastHigh = 0;
-    
+
     if(tick.bid > lastHigh)
     {{
         lastHigh = tick.bid;
         return true;
     }}
-    
+
     return false;
 }}
 
@@ -265,6 +261,7 @@ void OnChartEvent(const int id, const long &lparam, const double &dparam, const 
 }}
 
 """
+
 
 def generate_main_mqh_file(project_name):
     """生成主MQH包含文件内容"""
@@ -359,6 +356,7 @@ datetime StringToTime(const string timeStr);
 #endif // _{project_name}_MQH_
 """
 
+
 def generate_http_client_mqh():
     """生成HttpClient模块"""
     return """// HttpClient.mqh
@@ -374,38 +372,38 @@ private:
     string m_apiKey;
     int m_timeout;
     CJAson m_jsonParser;
-    
+
     // 发送HTTP请求
-    SRequestResult SendRequest(const string method, const string endpoint, 
+    SRequestResult SendRequest(const string method, const string endpoint,
                               const string data = "", const string headers = "");
-    
+
 public:
     CHttpClient();
     ~CHttpClient();
-    
+
     // 初始化
     bool Init(const string serverUrl, const string apiKey, int timeout = 5000);
     void Deinit();
-    
+
     // HTTP方法
     SRequestResult Get(const string endpoint, const string params = "");
     SRequestResult Post(const string endpoint, const string data);
     SRequestResult Post(const string endpoint, const MqlTick &tick);
     SRequestResult Post(const string endpoint, const MqlTick &ticks[]);
-    
+
     // WebSocket支持（基础）
     bool WebSocketConnect(const string url);
     bool WebSocketSend(const string message);
     string WebSocketReceive();
     void WebSocketDisconnect();
-    
+
     // 状态检查
     bool IsConnected() const;
     string GetLastError() const;
 };
 
 // ===================== 实现 =====================
-CHttpClient::CHttpClient() : m_timeout(5000) 
+CHttpClient::CHttpClient() : m_timeout(5000)
 {
     m_jsonParser = new CJAson();
 }
@@ -420,14 +418,14 @@ bool CHttpClient::Init(const string serverUrl, const string apiKey, int timeout)
     m_serverUrl = serverUrl;
     m_apiKey = apiKey;
     m_timeout = timeout;
-    
+
     // 检查网络连接
     if(!TerminalInfoInteger(TERMINAL_CONNECTED))
     {
         Print("错误: MT5终端未连接到网络");
         return false;
     }
-    
+
     return true;
 }
 
@@ -441,7 +439,7 @@ SRequestResult CHttpClient::Get(const string endpoint, const string params)
     string url = m_serverUrl + endpoint;
     if(params != "")
         url += "?" + params;
-    
+
     return SendRequest("GET", url);
 }
 
@@ -449,10 +447,10 @@ SRequestResult CHttpClient::Post(const string endpoint, const string data)
 {
     string url = m_serverUrl + endpoint;
     string headers = "Content-Type: application/json\r\n";
-    
+
     if(m_apiKey != "")
         headers += "Authorization: Bearer " + m_apiKey + "\r\n";
-    
+
     return SendRequest("POST", url, data, headers);
 }
 
@@ -461,31 +459,31 @@ SRequestResult CHttpClient::Post(const string endpoint, const MqlTick &tick)
     // 将Tick转换为JSON
     string jsonData = StringFormat(
         "{\"symbol\":\"%s\",\"time\":%d,\"bid\":%.5f,\"ask\":%.5f,\"last\":%.5f,\"volume\":%d}",
-        _Symbol, 
-        (int)tick.time, 
-        tick.bid, 
-        tick.ask, 
-        tick.last, 
+        _Symbol,
+        (int)tick.time,
+        tick.bid,
+        tick.ask,
+        tick.last,
         tick.volume
     );
-    
+
     return Post(endpoint, jsonData);
 }
 
-SRequestResult CHttpClient::SendRequest(const string method, const string url, 
+SRequestResult CHttpClient::SendRequest(const string method, const string url,
                                        const string data, const string headers)
 {
     SRequestResult result;
     result.status = REQUEST_PENDING;
-    
+
     // 准备请求
     char postData[];
     char resultData[];
     string resultHeaders;
-    
+
     if(data != "")
         StringToCharArray(data, postData, 0, StringLen(data));
-    
+
     // 发送WebRequest
     int responseCode = WebRequest(
         method,               // HTTP方法
@@ -496,7 +494,7 @@ SRequestResult CHttpClient::SendRequest(const string method, const string url,
         resultData,           // 响应数据
         resultHeaders         // 响应头
     );
-    
+
     // 处理响应
     if(responseCode == 200)
     {
@@ -509,12 +507,13 @@ SRequestResult CHttpClient::SendRequest(const string method, const string url,
         result.errorCode = GetLastError();
         result.errorMessage = "HTTP错误: " + IntegerToString(responseCode);
     }
-    
+
     return result;
 }
 
 #endif // _HTTP_CLIENT_MQH_
 """
+
 
 def generate_tick_manager_mqh():
     """生成TickManager模块"""
@@ -531,27 +530,27 @@ private:
     CArrayObj m_tickBuffer;          // Tick缓冲区
     datetime m_lastSentTime;         // 最后发送时间
     int m_bufferSize;                // 缓冲区大小
-    
+
 public:
     CTickManager();
     ~CTickManager();
-    
+
     // Tick获取
     bool GetCurrentTick(MqlTick &tick);
     bool GetLastTicks(int count, MqlTick &ticks[]);
     bool GetTicksInRange(datetime from, datetime to, MqlTick &ticks[]);
-    
+
     // 历史数据
     bool GetHistoricalTicks(datetime startTime, int count, MqlTick &ticks[]);
     bool GetMinuteSnapshot(datetime minuteTime, MqlTick &snapshotTick);
     bool GetHourSnapshot(datetime hourTime, MqlTick &snapshotTick);
-    
+
     // 缓冲区管理
     void AddTickToBuffer(const MqlTick &tick);
     bool SendBufferedTicks(CHttpClient &httpClient);
     void ClearBuffer();
     int GetBufferSize() const;
-    
+
     // 工具方法
     static bool IsNewMinute(const MqlTick &currentTick, const MqlTick &previousTick);
     static bool IsNewHour(const MqlTick &currentTick, const MqlTick &previousTick);
@@ -585,10 +584,10 @@ bool CTickManager::GetTicksInRange(datetime from, datetime to, MqlTick &ticks[])
     // 转换为毫秒时间戳
     ulong from_msc = from * 1000;
     ulong to_msc = to * 1000;
-    
+
     // 使用CopyTicksRange获取数据
     int count = CopyTicksRange(_Symbol, ticks, COPY_TICKS_ALL, from_msc, to_msc);
-    
+
     return count > 0;
 }
 
@@ -596,7 +595,7 @@ bool CTickManager::GetMinuteSnapshot(datetime minuteTime, MqlTick &snapshotTick)
 {
     datetime minuteStart = minuteTime;
     datetime minuteEnd = minuteTime + 60;
-    
+
     MqlTick ticks[];
     if(GetTicksInRange(minuteStart, minuteEnd, ticks))
     {
@@ -605,7 +604,7 @@ bool CTickManager::GetMinuteSnapshot(datetime minuteTime, MqlTick &snapshotTick)
         snapshotTick = ticks[lastIndex];
         return true;
     }
-    
+
     return false;
 }
 
@@ -615,7 +614,7 @@ void CTickManager::AddTickToBuffer(const MqlTick &tick)
     MqlTick *tickCopy = new MqlTick();
     *tickCopy = tick;
     m_tickBuffer.Add(tickCopy);
-    
+
     // 如果缓冲区超过限制，发送部分数据
     if(m_tickBuffer.Total() >= m_bufferSize)
     {
@@ -627,27 +626,27 @@ bool CTickManager::SendBufferedTicks(CHttpClient &httpClient)
 {
     if(m_tickBuffer.Total() == 0)
         return true;
-    
+
     // 将缓冲区中的Tick转换为数组
     MqlTick ticks[];
     ArrayResize(ticks, m_tickBuffer.Total());
-    
+
     for(int i = 0; i < m_tickBuffer.Total(); i++)
     {
         MqlTick *tick = m_tickBuffer.At(i);
         ticks[i] = *tick;
     }
-    
+
     // 发送到服务器
     SRequestResult result = httpClient.Post("/api/ticks/batch", ticks);
-    
+
     if(result.status == REQUEST_SUCCESS)
     {
         ClearBuffer();
         m_lastSentTime = TimeCurrent();
         return true;
     }
-    
+
     return false;
 }
 
@@ -664,6 +663,7 @@ void CTickManager::ClearBuffer()
 #endif // _TICK_MANAGER_MQH_
 """
 
+
 def generate_order_manager_mqh():
     """生成OrderManager模块"""
     return """// OrderManager.mqh
@@ -676,53 +676,53 @@ private:
     int m_magicNumber;           // EA魔术码
     double m_slippage;           // 允许滑点
     string m_orderComment;       // 订单注释
-    
+
     // 检查交易条件
     bool CheckTradeConditions(const string symbol, double volume);
-    
+
 public:
     COrderManager();
     ~COrderManager();
-    
+
     // 初始化
-    void Init(int magicNumber = 123456, double slippage = 3.0, 
+    void Init(int magicNumber = 123456, double slippage = 3.0,
               string comment = "AutoTrade");
-    
+
     // 订单操作
-    bool BuyMarket(const string symbol, double volume, double sl = 0, double tp = 0, 
+    bool BuyMarket(const string symbol, double volume, double sl = 0, double tp = 0,
                    string comment = "");
-    bool SellMarket(const string symbol, double volume, double sl = 0, double tp = 0, 
+    bool SellMarket(const string symbol, double volume, double sl = 0, double tp = 0,
                     string comment = "");
-    bool BuyLimit(const string symbol, double volume, double price, 
+    bool BuyLimit(const string symbol, double volume, double price,
                   datetime expiry = 0, double sl = 0, double tp = 0);
-    bool SellLimit(const string symbol, double volume, double price, 
+    bool SellLimit(const string symbol, double volume, double price,
                    datetime expiry = 0, double sl = 0, double tp = 0);
-    bool BuyStop(const string symbol, double volume, double price, 
+    bool BuyStop(const string symbol, double volume, double price,
                  datetime expiry = 0, double sl = 0, double tp = 0);
-    bool SellStop(const string symbol, double volume, double price, 
+    bool SellStop(const string symbol, double volume, double price,
                   datetime expiry = 0, double sl = 0, double tp = 0);
-    
+
     // 订单管理
     bool ModifyOrder(long ticket, double sl, double tp);
     bool CloseOrder(long ticket);
     bool CloseAllOrders();
     bool CloseAllPositions();
-    
+
     // 查询功能
     double CalculatePositionSize(const string symbol, double riskPercent, double slPoints);
     int GetOpenPositionsCount() const;
     double GetTotalProfit() const;
     bool CheckPendingOrders();
-    
+
     // 风险管理
     bool IsRiskLimitExceeded() const;
     double GetFreeMarginPercent() const;
 };
 
 // ===================== 实现 =====================
-COrderManager::COrderManager() : 
-    m_magicNumber(0), 
-    m_slippage(3.0), 
+COrderManager::COrderManager() :
+    m_magicNumber(0),
+    m_slippage(3.0),
     m_orderComment("")
 {
 }
@@ -738,18 +738,18 @@ void COrderManager::Init(int magicNumber, double slippage, string comment)
     m_orderComment = comment;
 }
 
-bool COrderManager::BuyMarket(const string symbol, double volume, 
+bool COrderManager::BuyMarket(const string symbol, double volume,
                              double sl, double tp, string comment)
 {
     if(!CheckTradeConditions(symbol, volume))
         return false;
-    
+
     if(comment == "")
         comment = m_orderComment;
-    
+
     MqlTradeRequest request = {};
     MqlTradeResult result = {};
-    
+
     request.action = TRADE_ACTION_DEAL;
     request.symbol = symbol;
     request.volume = volume;
@@ -761,14 +761,14 @@ bool COrderManager::BuyMarket(const string symbol, double volume,
     request.magic = m_magicNumber;
     request.comment = comment;
     request.type_filling = ORDER_FILLING_IOC;
-    
+
     bool success = OrderSend(request, result);
-    
+
     if(!success)
     {
         PrintFormat("买入订单失败: 错误码=%d", result.retcode);
     }
-    
+
     return success;
 }
 
@@ -777,24 +777,24 @@ bool COrderManager::CheckTradeConditions(const string symbol, double volume)
     // 检查交易品种是否可用
     if(!SymbolSelect(symbol, true))
         return false;
-    
+
     // 检查最小交易量
     double minVolume = SymbolInfoDouble(symbol, SYMBOL_VOLUME_MIN);
     if(volume < minVolume)
         return false;
-    
+
     // 检查账户是否有足够资金
     double margin;
-    if(!OrderCalcMargin(ORDER_TYPE_BUY, symbol, volume, 
+    if(!OrderCalcMargin(ORDER_TYPE_BUY, symbol, volume,
                        SymbolInfoDouble(symbol, SYMBOL_ASK), margin))
         return false;
-    
+
     if(margin > AccountInfoDouble(ACCOUNT_FREEMARGIN))
         return false;
-    
+
     // 检查交易时间（是否在交易时段内）
     // 这里可以添加更多检查...
-    
+
     return true;
 }
 
@@ -812,12 +812,13 @@ bool COrderManager::CheckPendingOrders()
             }
         }
     }
-    
+
     return true;
 }
 
 #endif // _ORDER_MANAGER_MQH_
 """
+
 
 def generate_logger_mqh():
     """生成Logger模块"""
@@ -844,24 +845,24 @@ private:
     bool m_enableConsole;
     bool m_enableFile;
     CFile m_file;
-    
+
 public:
     CLogger();
     ~CLogger();
-    
-    void Init(const string fileName, ENUM_LOG_LEVEL level = LOG_LEVEL_INFO, 
+
+    void Init(const string fileName, ENUM_LOG_LEVEL level = LOG_LEVEL_INFO,
               bool enableConsole = true, bool enableFile = true);
-    
+
     void Log(ENUM_LOG_LEVEL level, const string message, const string context = "");
     void LogDebug(const string message, const string context = "");
     void LogInfo(const string message, const string context = "");
     void LogWarn(const string message, const string context = "");
     void LogError(const string message, const string context = "");
     void LogCritical(const string message, const string context = "");
-    
+
     void SetLogLevel(ENUM_LOG_LEVEL level);
     ENUM_LOG_LEVEL GetLogLevel() const;
-    
+
 private:
     string GetLevelString(ENUM_LOG_LEVEL level);
     string GetCurrentTime();
@@ -870,6 +871,7 @@ private:
 
 #endif // _LOGGER_MQH_
 """
+
 
 def generate_error_handler_mqh():
     """生成ErrorHandler模块"""
@@ -884,11 +886,11 @@ public:
     static string GetTradeErrorDescription(int errorCode);
     static bool IsRetryableError(int errorCode);
     static bool HandleTradeError(int errorCode, const string context = "");
-    
+
     // 网络错误处理
     static string GetHttpErrorDescription(int errorCode);
     static bool ShouldRetryHttpRequest(int errorCode);
-    
+
     // 通用错误处理
     static void LogAndAlert(const string message, const string context = "");
     static bool CheckLastError(const string operationName);
@@ -896,6 +898,7 @@ public:
 
 #endif // _ERROR_HANDLER_MQH_
 """
+
 
 def generate_config_manager_mqh():
     """生成ConfigManager模块"""
@@ -907,24 +910,24 @@ class CConfigManager
 {
 private:
     string m_configPath;
-    
+
 public:
     CConfigManager();
     ~CConfigManager();
-    
+
     bool LoadConfig(const string fileName);
     bool SaveConfig(const string fileName = "");
-    
+
     string GetString(const string key, const string defaultValue = "");
     int GetInteger(const string key, int defaultValue = 0);
     double GetDouble(const string key, double defaultValue = 0.0);
     bool GetBoolean(const string key, bool defaultValue = false);
-    
+
     void SetString(const string key, const string value);
     void SetInteger(const string key, int value);
     void SetDouble(const string key, double value);
     void SetBoolean(const string key, bool value);
-    
+
 private:
     string m_configData[];
     bool ParseConfigLine(const string line, string &key, string &value);
@@ -932,6 +935,7 @@ private:
 
 #endif // _CONFIG_MANAGER_MQH_
 """
+
 
 def generate_helper_mqh():
     """生成Helper模块"""
@@ -946,33 +950,33 @@ public:
     static datetime StringToDateTime(const string timeStr);
     static string DateTimeToString(datetime time, const string format = "yyyy.MM.dd HH:mm:ss");
     static int GetTimeDiffSeconds(datetime time1, datetime time2);
-    
+
     // 价格相关
     static double NormalizePrice(const string symbol, double price);
     static double NormalizeVolume(const string symbol, double volume);
     static double CalculatePips(const string symbol, double price1, double price2);
-    
+
     // 字符串处理
     static string DoubleToStringEx(double value, int digits = 5);
     static string IntToStringEx(int value);
     static bool StringContains(const string str, const string substring);
     static string StringReplaceAll(const string str, const string find, const string replace);
-    
+
     // 数组操作
     static bool ArrayPush(MqlTick &array[], const MqlTick &value);
     static bool ArrayPush(double &array[], double value);
     static bool ArrayPush(int &array[], int value);
-    
+
     // 数学计算
     static double CalculateStdDev(const double &array[]);
     static double CalculateMean(const double &array[]);
     static double CalculateZScore(double value, const double &array[]);
-    
+
     // 文件操作
     static bool FileExists(const string fileName);
     static bool DirectoryExists(const string dirName);
     static bool CreateDirectoryRecursive(const string path);
-    
+
     // Tick数据处理
     static string TickToCSV(const MqlTick &tick);
     static string TicksToJSON(const MqlTick &ticks[]);
@@ -981,6 +985,7 @@ public:
 
 #endif // _HELPER_MQH_
 """
+
 
 def generate_websocket_client_mqh():
     """生成WebSocketClient模块（简化版）"""
@@ -1004,6 +1009,7 @@ public:
 #endif // _WEBSOCKET_CLIENT_MQH_
 """
 
+
 def generate_history_manager_mqh():
     """生成HistoryManager模块"""
     return """// HistoryManager.mqh
@@ -1016,11 +1022,11 @@ public:
     // 获取历史订单
     static bool GetHistoryOrders(datetime from, datetime to, MqlTradeRequest &requests[]);
     static double CalculateHistoricalProfit(datetime from, datetime to);
-    
+
     // 获取历史价格数据
-    static bool GetHistoricalData(const string symbol, ENUM_TIMEFRAMES timeframe, 
+    static bool GetHistoricalData(const string symbol, ENUM_TIMEFRAMES timeframe,
                                   datetime from, datetime to, MqlRates &rates[]);
-    
+
     // 分析功能
     static double CalculateWinRate(datetime from, datetime to);
     static double CalculateProfitFactor(datetime from, datetime to);
@@ -1029,6 +1035,7 @@ public:
 
 #endif // _HISTORY_MANAGER_MQH_
 """
+
 
 def generate_position_manager_mqh():
     """生成PositionManager模块"""
@@ -1050,33 +1057,29 @@ public:
 #endif // _POSITION_MANAGER_MQH_
 """
 
+
 def generate_config_json():
     """生成配置文件"""
     config = {
         "server": {
             "base_url": "https://your-trading-server.com/api",
             "api_key": "your-api-key-here",
-            "timeout_ms": 5000
+            "timeout_ms": 5000,
         },
         "trading": {
             "default_symbol": "EURUSD",
             "default_volume": 0.1,
             "max_positions": 5,
             "daily_loss_limit": -500.0,
-            "daily_profit_target": 1000.0
+            "daily_profit_target": 1000.0,
         },
         "data_export": {
             "enable_tick_logging": True,
             "tick_buffer_size": 1000,
             "export_interval_seconds": 60,
-            "export_directory": "Data"
+            "export_directory": "Data",
         },
-        "logging": {
-            "level": "INFO",
-            "console_enabled": True,
-            "file_enabled": True,
-            "file_path": "Logs/trading.log"
-        },
+        "logging": {"level": "INFO", "console_enabled": True, "file_enabled": True, "file_path": "Logs/trading.log"},
         "strategies": {
             "default_strategy": "MeanReversion",
             "parameters": {
@@ -1084,11 +1087,12 @@ def generate_config_json():
                 "rsi_overbought": 70,
                 "rsi_oversold": 30,
                 "stop_loss_pips": 20,
-                "take_profit_pips": 40
-            }
-        }
+                "take_profit_pips": 40,
+            },
+        },
     }
     return json.dumps(config, indent=2, ensure_ascii=False)
+
 
 def generate_readme_file(project_name):
     """生成README文件"""
@@ -1198,8 +1202,9 @@ def generate_readme_file(project_name):
 
     ***本项目仅供学习参考，请根据实际需求修改和使用。***
 
-创建时间: {datetime.now().strftime('%Y-%m-%d')}
+创建时间: {datetime.now().strftime("%Y-%m-%d")}
 """
+
 
 def generate_test_http_mq5():
     """生成HTTP测试文件"""
@@ -1235,6 +1240,7 @@ void OnStart()
 }
 """
 
+
 def generate_test_tick_mq5():
     """生成Tick测试文件"""
     return """// test_tick_manager.mq5 - Tick管理器测试脚本
@@ -1252,9 +1258,9 @@ void OnStart()
     MqlTick currentTick;
     if(tickManager.GetCurrentTick(currentTick))
     {
-        PrintFormat("当前Tick: 时间=%s, 买价=%.5f, 卖价=%.5f", 
-                    TimeToString(currentTick.time), 
-                    currentTick.bid, 
+        PrintFormat("当前Tick: 时间=%s, 买价=%.5f, 卖价=%.5f",
+                    TimeToString(currentTick.time),
+                    currentTick.bid,
                     currentTick.ask);
     }
 
@@ -1266,7 +1272,7 @@ void OnStart()
     if(tickManager.GetTicksInRange(startTime, endTime, ticks))
     {
         PrintFormat("获取到 %d 个历史Tick", ArraySize(ticks));
-        
+
         if(ExportToCSV && ArraySize(ticks) > 0)
         {
             string fileName = "ticks_" + TimeToString(startTime, TIME_DATE) + ".csv";
@@ -1287,35 +1293,30 @@ if __name__ == "__main__":
     import sys
 
     # 获取项目名称（支持命令行参数）
-    if len(sys.argv) > 1:
-        project_name = sys.argv[1]
-    else:
-        project_name = "MyTradingEA"
+    project_name = sys.argv[1] if len(sys.argv) > 1 else "MyTradingEA"
 
     # 获取基础路径（支持命令行参数）
-    if len(sys.argv) > 2:
-        base_path = sys.argv[2]
-    else:
-        base_path = "."
+    base_path = sys.argv[2] if len(sys.argv) > 2 else "."
 
     # 生成项目
     try:
         project_path = generate_mt5_ea_project(project_name, base_path)
-        
+
         # 显示使用说明
         print("\n🎯 使用说明:")
         print(f"1. 将 '{project_name}' 文件夹复制到 MT5 的 MQL5/Experts/ 目录")
         print(f"2. 在 MetaEditor 中打开 {project_name}/Experts/{project_name}.mq5")
-        print(f"3. 修改 Files/config.json 配置你的服务器地址和API密钥")
-        print(f"4. 按 F7 编译，然后将EA拖到图表上运行")
-        
+        print("3. 修改 Files/config.json 配置你的服务器地址和API密钥")
+        print("4. 按 F7 编译，然后将EA拖到图表上运行")
+
     except Exception as e:
         print(f"❌ 创建项目时发生错误: {e}")
         import traceback
+
         traceback.print_exc()
 
 
-'''
+"""
 
 ### 使用说明
 
@@ -1325,10 +1326,10 @@ if __name__ == "__main__":
    ```bash
    # 基本用法（使用默认项目名）
    python dev_setup_project/ea_setup.py
-   
+
    # 自定义项目名
    python dev_setup_project/ea_setup.py MyAwesomeEA
-   
+
    # 自定义项目名和路径
    python dev_setup_project/ea_setup.py MyAwesomeEA "C:/MyProjects"
 
@@ -1365,4 +1366,4 @@ if __name__ == "__main__":
     ✅ 完整的网络请求和Tick处理实现
 
 你只需要根据实际需求调整业务逻辑和服务器接口即可开始开发。
-'''
+"""

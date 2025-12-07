@@ -28,24 +28,24 @@ int OnInit()
 {
     // 构建WebSocket URL
     ws_url = StringFormat("%s/ws/ea/%s", ServerURL, EA_ID);
-    
+
     // 初始化连接
     if(!InitWebSocket())
     {
         Print("WebSocket初始化失败");
         return INIT_FAILED;
     }
-    
+
     // 发送握手请求
     if(!SendHandshake())
     {
         Print("握手失败");
         return INIT_FAILED;
     }
-    
+
     // 设置定时器
     EventSetMillisecondTimer(1000);  // 1秒检查一次
-    
+
     return INIT_SUCCEEDED;
 }
 
@@ -59,7 +59,7 @@ void OnDeinit(const int reason)
     {
         WebSocketClose(ws_handle);
     }
-    
+
     // 移除定时器
     EventKillTimer();
 }
@@ -77,14 +77,14 @@ void OnTimer()
             return;
         }
     }
-    
+
     // 发送心跳
     if(TimeCurrent() >= next_heartbeat)
     {
         SendHeartbeat();
         next_heartbeat = TimeCurrent() + heartbeat_interval;
     }
-    
+
     // 检查是否需要请求参数或发送数据
     CheckTradingCycle();
 }
@@ -100,7 +100,7 @@ bool InitWebSocket()
         Print("WebSocket连接失败: ", GetLastError());
         return false;
     }
-    
+
     Print("WebSocket连接成功");
     return true;
 }
@@ -111,24 +111,24 @@ bool InitWebSocket()
 bool Reconnect()
 {
     Print("尝试重新连接...");
-    
+
     if(ws_handle != INVALID_HANDLE)
     {
         WebSocketClose(ws_handle);
     }
-    
+
     ws_handle = WebSocketConnect(ws_url);
     if(ws_handle == INVALID_HANDLE)
     {
         return false;
     }
-    
+
     // 重新握手
     if(!SendHandshake())
     {
         return false;
     }
-    
+
     connected = true;
     Print("重新连接成功");
     return true;
@@ -140,7 +140,7 @@ bool Reconnect()
 bool SendHandshake()
 {
     string request_id = GenerateRequestID();
-    
+
     string json_request = StringFormat(
         "{\"request_id\":\"%s\",\"ea_id\":\"%s\",\"account_id\":%d,\"action\":\"HANDSHAKE\",\"timestamp\":\"%s\"}",
         request_id,
@@ -148,13 +148,13 @@ bool SendHandshake()
         AccountID,
         TimeToString(TimeCurrent(), TIME_DATE|TIME_SECONDS)
     );
-    
+
     if(!WebSocketSend(ws_handle, json_request))
     {
         Print("发送握手请求失败");
         return false;
     }
-    
+
     // 接收响应
     string response = WebSocketReceive(ws_handle, 5000);
     if(response == "")
@@ -162,13 +162,13 @@ bool SendHandshake()
         Print("握手响应超时");
         return false;
     }
-    
+
     // 解析响应
     if(!ParseHandshakeResponse(response))
     {
         return false;
     }
-    
+
     connected = true;
     Print("握手成功，会话ID: ", session_id);
     return true;
@@ -181,7 +181,7 @@ bool SendParameterRequest(string symbol)
 {
     string request_id = GenerateRequestID();
     string timeframe_str = TimeFrameToString(TimeFrame);
-    
+
     string json_request = StringFormat(
         "{\"request_id\":\"%s\",\"ea_id\":\"%s\",\"account_id\":%d,\"action\":\"REQUEST_PARAMS\",\"symbol\":\"%s\",\"timeframe\":\"%s\",\"timestamp\":\"%s\"}",
         request_id,
@@ -191,13 +191,13 @@ bool SendParameterRequest(string symbol)
         timeframe_str,
         TimeToString(TimeCurrent(), TIME_DATE|TIME_SECONDS)
     );
-    
+
     if(!WebSocketSend(ws_handle, json_request))
     {
         Print("发送参数请求失败");
         return false;
     }
-    
+
     // 接收响应
     string response = WebSocketReceive(ws_handle, 5000);
     if(response == "")
@@ -205,7 +205,7 @@ bool SendParameterRequest(string symbol)
         Print("参数请求响应超时");
         return false;
     }
-    
+
     // 解析响应并执行后续操作
     return ParseParameterResponse(response, symbol);
 }
@@ -216,13 +216,13 @@ bool SendParameterRequest(string symbol)
 bool SendTickData(string symbol, string timeframe, MqlRates &rates[])
 {
     string request_id = GenerateRequestID();
-    
+
     // 构建Tick数据数组
     string tick_data_json = "[";
     for(int i = 0; i < ArraySize(rates); i++)
     {
         if(i > 0) tick_data_json += ",";
-        
+
         tick_data_json += StringFormat(
             "{\"symbol\":\"%s\",\"time\":\"%s\",\"bid\":%.5f,\"ask\":%.5f,\"last\":%.5f,\"volume\":%d,\"spread\":%.1f}",
             symbol,
@@ -235,7 +235,7 @@ bool SendTickData(string symbol, string timeframe, MqlRates &rates[])
         );
     }
     tick_data_json += "]";
-    
+
     string json_request = StringFormat(
         "{\"request_id\":\"%s\",\"ea_id\":\"%s\",\"account_id\":%d,\"action\":\"SEND_TICK_DATA\",\"symbol\":\"%s\",\"timeframe\":\"%s\",\"tick_data\":%s,\"timestamp\":\"%s\"}",
         request_id,
@@ -246,13 +246,13 @@ bool SendTickData(string symbol, string timeframe, MqlRates &rates[])
         tick_data_json,
         TimeToString(TimeCurrent(), TIME_DATE|TIME_SECONDS)
     );
-    
+
     if(!WebSocketSend(ws_handle, json_request))
     {
         Print("发送Tick数据失败");
         return false;
     }
-    
+
     // 接收响应
     string response = WebSocketReceive(ws_handle, 10000);
     if(response == "")
@@ -260,7 +260,7 @@ bool SendTickData(string symbol, string timeframe, MqlRates &rates[])
         Print("Tick数据响应超时");
         return false;
     }
-    
+
     // 解析响应并执行交易
     return ParseTradingSignal(response);
 }
@@ -271,7 +271,7 @@ bool SendTickData(string symbol, string timeframe, MqlRates &rates[])
 bool SendHeartbeat()
 {
     string request_id = GenerateRequestID();
-    
+
     string json_request = StringFormat(
         "{\"request_id\":\"%s\",\"ea_id\":\"%s\",\"account_id\":%d,\"action\":\"HEARTBEAT\",\"timestamp\":\"%s\"}",
         request_id,
@@ -279,7 +279,7 @@ bool SendHeartbeat()
         AccountID,
         TimeToString(TimeCurrent(), TIME_DATE|TIME_SECONDS)
     );
-    
+
     return WebSocketSend(ws_handle, json_request);
 }
 
@@ -292,14 +292,14 @@ void CheckTradingCycle()
     static string current_timeframe = "";
     static int tick_count_needed = 0;
     static datetime next_request_time = 0;
-    
+
     // 如果没有当前交易品种，请求参数
     if(current_symbol == "" || TimeCurrent() >= next_request_time)
     {
         // 从品种列表中轮流选择
         string symbols[];
         int count = StringSplit(SymbolList, ',', symbols);
-        
+
         for(int i = 0; i < count; i++)
         {
             if(SendParameterRequest(symbols[i]))
@@ -309,13 +309,13 @@ void CheckTradingCycle()
             }
         }
     }
-    
+
     // 如果有交易品种和时间帧，收集数据并发送
     if(current_symbol != "" && current_timeframe != "" && tick_count_needed > 0)
     {
         MqlRates rates[];
         int copied = CopyRates(current_symbol, TimeFrame, 0, tick_count_needed, rates);
-        
+
         if(copied >= tick_count_needed)
         {
             if(SendTickData(current_symbol, current_timeframe, rates))
@@ -337,7 +337,7 @@ bool ParseHandshakeResponse(string response)
     // 解析JSON响应
     // 这里需要实现JSON解析逻辑
     // 设置session_id, heartbeat_interval等
-    
+
     return true;
 }
 
@@ -349,7 +349,7 @@ bool ParseParameterResponse(string response, string symbol)
     // 解析JSON响应
     // 获取tick_count, next_request_time等参数
     // 设置全局变量
-    
+
     return true;
 }
 
@@ -360,13 +360,13 @@ bool ParseTradingSignal(string response)
 {
     // 解析JSON响应
     // 如果收到交易信号，执行交易
-    
+
     // 示例：解析信号并执行
     // if(signal.action_required)
     // {
     //     ExecuteTrade(signal);
     // }
-    
+
     return true;
 }
 
@@ -377,7 +377,7 @@ bool ExecuteTrade(string signal_json)
 {
     // 解析信号
     // 执行买入、卖出、平仓等操作
-    
+
     return true;
 }
 

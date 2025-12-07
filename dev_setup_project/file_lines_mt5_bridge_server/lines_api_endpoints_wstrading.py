@@ -2,7 +2,7 @@ def file_lines():
     # api/endpoints/ws_trading.py - WebSocket交易接口 文件行
     lines = """import json
 import asyncio
-from typing import Dict, Any, List
+from typing import Any
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect, Depends
 from datetime import datetime, timedelta
 import uuid
@@ -23,14 +23,14 @@ class EATradingWebSocket:
         self.trading_service = TradingService()
         self.data_service = DataService()
         self.ea_manager = EAConnectionManager()
-    
-    async def handle_ea_request(self, websocket: WebSocket, data: Dict[str, Any]):
+
+    async def handle_ea_request(self, websocket: WebSocket, data: dict[str, Any]):
         \"\"\"处理EA请求\"\"\"
         try:
             # 验证请求格式
             request = EARequest(**data)
             logger.info(f"收到EA请求: {request.request_id}, 动作: {request.action}")
-            
+
             # 根据动作类型处理
             if request.action == "HANDSHAKE":
                 return await self._handle_handshake(websocket, request)
@@ -48,9 +48,9 @@ class EATradingWebSocket:
                     success=False,
                     error=f"未知动作: {request.action}"
                 )
-                
+
         except Exception as e:
-            logger.error(f"处理EA请求失败: {e}")
+            logger.exception("处理EA请求失败...")
             return EAResponse(
                 request_id=data.get('request_id', 'unknown'),
                 ea_id=data.get('ea_id', 'unknown'),
@@ -58,7 +58,7 @@ class EATradingWebSocket:
                 success=False,
                 error=str(e)
             )
-    
+
     async def _handle_handshake(self, websocket: WebSocket, request: EARequest):
         \"\"\"处理握手请求\"\"\"
         # 注册EA连接
@@ -67,7 +67,7 @@ class EATradingWebSocket:
             account_id=request.account_id,
             websocket=websocket
         )
-        
+
         # 返回握手响应
         return EAResponse(
             request_id=request.request_id,
@@ -82,7 +82,7 @@ class EATradingWebSocket:
                 "supported_timeframes": [tf.value for tf in TimeFrame]
             }
         )
-    
+
     async def _handle_param_request(self, websocket: WebSocket, request: EARequest):
         \"\"\"处理参数请求 - EA询问要交易哪个品种\"\"\"
         if not request.symbol or not request.timeframe:
@@ -93,14 +93,14 @@ class EATradingWebSocket:
                 success=False,
                 error="需要指定symbol和timeframe参数"
             )
-        
+
         # 根据策略逻辑确定参数
         symbol_params = await self.trading_service.get_symbol_parameters(
             symbol=request.symbol,
             timeframe=request.timeframe,
             account_id=request.account_id
         )
-        
+
         return EAResponse(
             request_id=request.request_id,
             ea_id=request.ea_id,
@@ -115,7 +115,7 @@ class EATradingWebSocket:
                 "next_request_time": (datetime.now() + timedelta(seconds=60)).isoformat()
             }
         )
-    
+
     async def _handle_tick_data(self, websocket: WebSocket, request: EARequest):
         \"\"\"处理Tick数据并返回交易信号\"\"\"
         if not request.symbol or not request.timeframe or not request.tick_data:
@@ -126,7 +126,7 @@ class EATradingWebSocket:
                 success=False,
                 error="需要symbol, timeframe和tick_data参数"
             )
-        
+
         try:
             # 1. 存储接收到的Tick数据
             await self.data_service.store_tick_data(
@@ -134,7 +134,7 @@ class EATradingWebSocket:
                 timeframe=request.timeframe,
                 tick_data=request.tick_data
             )
-            
+
             # 2. 分析数据并生成交易信号
             trading_signal = await self.trading_service.analyze_and_generate_signal(
                 symbol=request.symbol,
@@ -142,13 +142,13 @@ class EATradingWebSocket:
                 tick_data=request.tick_data,
                 account_id=request.account_id
             )
-            
+
             # 3. 准备响应数据
             response_data = {}
             if trading_signal:
                 response_data["signal"] = trading_signal.dict()
                 response_data["action_required"] = True
-                
+
                 # 记录信号
                 await self.trading_service.record_signal(
                     signal=trading_signal,
@@ -158,7 +158,7 @@ class EATradingWebSocket:
             else:
                 response_data["action_required"] = False
                 response_data["message"] = "无交易信号"
-            
+
             # 4. 返回响应
             return EAResponse(
                 request_id=request.request_id,
@@ -167,9 +167,9 @@ class EATradingWebSocket:
                 success=True,
                 data=response_data
             )
-            
+
         except Exception as e:
-            logger.error(f"处理Tick数据失败: {e}")
+            logger.exception("处理Tick数据失败...")
             return EAResponse(
                 request_id=request.request_id,
                 ea_id=request.ea_id,
@@ -177,7 +177,7 @@ class EATradingWebSocket:
                 success=False,
                 error=f"处理数据时出错: {str(e)}"
             )
-    
+
     async def _handle_heartbeat(self, websocket: WebSocket, request: EARequest):
         \"\"\"处理心跳\"\"\"
         await self.ea_manager.update_heartbeat(request.ea_id)
@@ -196,26 +196,26 @@ ea_ws = EATradingWebSocket()
 async def websocket_endpoint(websocket: WebSocket, ea_id: str):
     \"\"\"EA WebSocket连接端点\"\"\"
     await ea_ws.connection_manager.connect(websocket, ea_id)
-    
+
     try:
         while True:
             # 接收EA消息
             data = await websocket.receive_json()
-            
+
             # 处理请求
             response = await ea_ws.handle_ea_request(websocket, data)
-            
+
             # 发送响应
             await websocket.send_json(response.dict())
-            
+
     except WebSocketDisconnect:
         # 断开连接处理
         await ea_ws.connection_manager.disconnect(ea_id)
         await ea_ws.ea_manager.unregister_ea(ea_id)
         logger.info(f"EA {ea_id} 断开连接")
-        
-    except Exception as e:
-        logger.error(f"WebSocket处理错误: {e}")
+
+    except Exception:
+        logger.exception("WebSocket处理错误...")
         await websocket.close()
 """
-    return lines, 'api/endpoints/ws_trading.py'
+    return lines, "api/endpoints/ws_trading.py"

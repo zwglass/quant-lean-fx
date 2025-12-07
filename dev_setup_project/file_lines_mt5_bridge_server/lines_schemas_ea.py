@@ -2,7 +2,7 @@ def file_lines():
     # schemas/ea.py  通信数据模型文件 行
     lines = """from pydantic import BaseModel, Field
 from datetime import datetime
-from typing import Dict, List, Optional, Any
+from typing import Optional, Any
 from enum import Enum
 
 class TimeFrame(str, Enum):
@@ -26,7 +26,7 @@ class TickData(BaseModel):
     last: float
     volume: int
     spread: float
-    
+
 class EARequest(BaseModel):
     \"\"\"EA请求模型\"\"\"
     request_id: str = Field(..., description="请求ID")
@@ -36,7 +36,7 @@ class EARequest(BaseModel):
     symbol: Optional[str] = Field(None, description="交易品种")
     timeframe: Optional[TimeFrame] = Field(None, description="时间帧")
     tick_count: Optional[int] = Field(1000, description="请求的Tick数量")
-    tick_data: Optional[List[TickData]] = Field(None, description="Tick数据")
+    tick_data: Optional[list[TickData]] = Field(None, description="Tick数据")
     timestamp: datetime = Field(default_factory=datetime.now)
 
 class EAResponse(BaseModel):
@@ -45,7 +45,7 @@ class EAResponse(BaseModel):
     ea_id: str = Field(..., description="EA实例ID")
     action: str = Field(..., description="响应动作")
     success: bool = Field(..., description="是否成功")
-    data: Optional[Dict[str, Any]] = Field(None, description="响应数据")
+    data: Optional[dict[str, Any]] = Field(None, description="响应数据")
     error: Optional[str] = Field(None, description="错误信息")
     timestamp: datetime = Field(default_factory=datetime.now)
 
@@ -63,4 +63,4 @@ class TradingSignal(BaseModel):
     expiration: Optional[datetime] = Field(None, description="过期时间")
 """
 
-    return lines, 'schemas/ea.py'
+    return lines, "schemas/ea.py"

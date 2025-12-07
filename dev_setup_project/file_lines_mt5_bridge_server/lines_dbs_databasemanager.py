@@ -7,7 +7,7 @@ from fastapi import FastAPI
 
 class DatabaseManager:
     \"\"\"专门为FastAPI调整的数据库管理器\"\"\"
-    
+
     @staticmethod
     async def init_db(db_url: str = "sqlite://db.sqlite3"):
         \"\"\"
@@ -19,7 +19,7 @@ class DatabaseManager:
         )
         await Tortoise.generate_schemas()
         print("数据库连接已建立")
-    
+
     @staticmethod
     async def close_db():
         \"\"\"关闭数据库连接（适合在FastAPI关闭时调用）\"\"\"
@@ -37,4 +37,4 @@ async def lifespan(app: FastAPI):
     await DatabaseManager.close_db()
 """
 
-    return lines, 'dbs/database_manager.py'
+    return lines, "dbs/database_manager.py"

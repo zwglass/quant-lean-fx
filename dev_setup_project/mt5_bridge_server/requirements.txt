@@ -4,9 +4,7 @@ uvicorn[standard]==0.24.0
 websockets==12.0
 
 # 数据库
-sqlalchemy==2.0.23
-alembic==1.12.1
-databases[aiosqlite]==0.7.0
+tortoise-orm
 
 # MT5连接
 MetaTrader5==5.0.44
